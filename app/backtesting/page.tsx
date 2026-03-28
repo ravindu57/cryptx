@@ -59,7 +59,7 @@ export default function BacktestingPage() {
                                     >
                                         <td className="px-6 py-4 font-bold" style={{ color: "#dae2fd" }}>{row.coin}</td>
                                         {MODELS.map((m) => {
-                                            const val = row[m as keyof typeof row] as number;
+                                            const val = (row[m as keyof typeof row] as unknown) as number;
                                             const color = val >= 65 ? "#4edea3" : val >= 58 ? "#e9c349" : "#ffb4ab";
                                             return (
                                                 <td key={m} className="px-6 py-4 font-mono text-sm" style={{ color }}>
@@ -83,7 +83,7 @@ export default function BacktestingPage() {
                             Model Accuracy — BTC (24h Horizon)
                         </h3>
                         <ResponsiveContainer width="100%" height={280}>
-                            <BarChart data={MODELS.map((m) => ({ model: m, accuracy: mockAccuracy[0][m as keyof typeof mockAccuracy[0]] as number }))}>
+                            <BarChart data={MODELS.map((m) => ({ model: m, accuracy: (mockAccuracy[0][m as keyof typeof mockAccuracy[0]] as unknown) as number }))}>
                                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(69,70,77,0.2)" />
                                 <XAxis dataKey="model" tick={{ fill: "#909097", fontSize: 10 }} axisLine={false} />
                                 <YAxis domain={[50, 85]} tick={{ fill: "#909097", fontSize: 10 }} axisLine={false} tickLine={false} />

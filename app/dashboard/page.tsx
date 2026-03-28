@@ -361,7 +361,7 @@ export default function DashboardPage() {
                                                 {coin.sparkline_in_7d?.price && (
                                                     <div style={{ width: 80, height: 32 }}>
                                                         <ResponsiveContainer width="100%" height="100%">
-                                                            <LineChart data={coin.sparkline_in_7d.price.map((v, idx) => ({ i: idx, v }))}>
+                                                            <LineChart data={coin.sparkline_in_7d.price.map((v: number, idx: number) => ({ i: idx, v }))}>
                                                                 <Line type="monotone" dataKey="v" stroke={pct24 >= 0 ? "#4edea3" : "#ffb4ab"} dot={false} strokeWidth={1.5} />
                                                             </LineChart>
                                                         </ResponsiveContainer>

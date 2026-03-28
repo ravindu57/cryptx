@@ -33,11 +33,9 @@ export default function CandlestickChart({ data, prediction, height = 420 }: Pro
             },
             rightPriceScale: {
                 borderColor: "rgba(69,70,77,0.3)",
-                textColor: "#c6c6cd",
             },
             timeScale: {
                 borderColor: "rgba(69,70,77,0.3)",
-                textColor: "#c6c6cd",
                 timeVisible: true,
             },
             height,
