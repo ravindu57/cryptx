@@ -6,7 +6,7 @@ import Navbar from "@/components/layout/Navbar";
 import Sidebar from "@/components/layout/Sidebar";
 import Ticker from "@/components/layout/Ticker";
 import { fmt, fmtPrice, type CoinMarket } from "@/lib/api/coingecko";
-import { runPrediction } from "@/lib/prediction/engine";
+import { runEnhancedPrediction } from "@/lib/prediction/enhanced-engine";
 import { LineChart, Line, ResponsiveContainer, Tooltip } from "recharts";
 
 const FEATURED = ["bitcoin", "ethereum", "solana", "cardano", "polkadot"];
@@ -58,13 +58,13 @@ export default function DashboardPage() {
         return () => clearInterval(interval);
     }, [loadCoins]);
 
-    // Run predictions for featured coins
+    // Run enhanced predictions for featured coins
     useEffect(() => {
         if (coins.length === 0) return;
         const featuredCoins = coins.filter((c) => FEATURED.includes(c.id));
         featuredCoins.forEach((coin) => {
-            if (coin.sparkline_in_7d?.price && coin.sparkline_in_7d.price.length > 10) {
-                const pred = runPrediction(coin.sparkline_in_7d.price, "24h");
+            if (coin.sparkline_in_7d?.price && coin.sparkline_in_7d.price.length > 20) {
+                const pred = runEnhancedPrediction(coin.sparkline_in_7d.price, "24h");
                 setPredictions((p) => ({ ...p, [coin.id]: pred }));
             }
         });
@@ -212,20 +212,57 @@ export default function DashboardPage() {
                                                 <div className="text-[10px] font-bold uppercase mb-1" style={{ color: "#909097" }}>{coin.name}</div>
                                                 <div className="text-xl font-bold font-mono" style={{ color: "#dae2fd" }}>{coin.symbol.toUpperCase()}</div>
                                             </div>
-                                            <span
-                                                className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-widest"
-                                                style={{ background: `${borderColor}15`, color: borderColor }}
-                                            >
-                                                {confLabel}
-                                            </span>
+                                            <div className="flex flex-col gap-1 items-end">
+                                                <span
+                                                    className="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-widest"
+                                                    style={{ background: `${borderColor}15`, color: borderColor }}
+                                                >
+                                                    {confLabel}
+                                                </span>
+                                                {pred?.regime && (
+                                                    <span
+                                                        className="px-2 py-0.5 rounded-full text-[8px] font-bold uppercase tracking-tighter"
+                                                        style={{
+                                                            background: pred.regime === "BULL" ? "rgba(78,222,163,0.15)" :
+                                                                       pred.regime === "BEAR" ? "rgba(255,180,171,0.15)" :
+                                                                       pred.regime === "REVERSAL" ? "rgba(255,200,87,0.15)" : "rgba(233,195,73,0.15)",
+                                                            color: pred.regime === "BULL" ? "#4edea3" :
+                                                                   pred.regime === "BEAR" ? "#ffb4ab" :
+                                                                   pred.regime === "REVERSAL" ? "#ffc857" : "#e9c349"
+                                                        }}
+                                                    >
+                                                        {pred.regime}
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
                                         <div>
                                             <div className="text-2xl font-bold font-mono" style={{ color: dirColor }}>
                                                 {pred ? fmtPrice(pred.targetPrice) : fmtPrice(coin.current_price)}
                                             </div>
-                                            <div className="text-xs" style={{ color: "#909097" }}>
-                                                Forecast: {pred ? `${pred.pctChange >= 0 ? "+" : ""}${pred.pctChange.toFixed(1)}%` : "Loading…"}
+                                            <div className="flex items-center justify-between mt-1">
+                                                <div className="text-xs" style={{ color: "#909097" }}>
+                                                    Forecast: {pred ? `${pred.pctChange >= 0 ? "+" : ""}${pred.pctChange.toFixed(1)}%` : "Loading…"}
+                                                </div>
+                                                {pred?.sentiment !== undefined && (
+                                                    <div 
+                                                        className="text-xs font-bold px-1.5 rounded"
+                                                        style={{
+                                                            background: pred.sentiment > 30 ? "rgba(78,222,163,0.15)" :
+                                                                       pred.sentiment < -30 ? "rgba(255,180,171,0.15)" : "rgba(233,195,73,0.15)",
+                                                            color: pred.sentiment > 30 ? "#4edea3" :
+                                                                   pred.sentiment < -30 ? "#ffb4ab" : "#e9c349"
+                                                        }}
+                                                    >
+                                                        {pred.sentiment > 0 ? "📈" : "📉"} {Math.abs(pred.sentiment).toFixed(0)}
+                                                    </div>
+                                                )}
                                             </div>
+                                            {pred?.warningFlags && pred.warningFlags.length > 0 && (
+                                                <div className="text-[9px] mt-1" style={{ color: "#ff9999" }}>
+                                                    ⚠️ {pred.warningFlags[0]}
+                                                </div>
+                                            )}
                                         </div>
                                         {/* Sparkline */}
                                         {coin.sparkline_in_7d?.price && (

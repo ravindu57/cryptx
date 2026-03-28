@@ -1,14 +1,22 @@
 "use client";
 import { useState } from "react";
 import type { PredictionResult } from "@/lib/prediction/engine";
+import type { EnhancedPredictionResult } from "@/lib/prediction/enhanced-engine";
 import { fmtPrice } from "@/lib/api/coingecko";
 
 interface Props {
-    prediction: PredictionResult | null;
+    prediction: (PredictionResult | EnhancedPredictionResult) | null;
     coinName?: string;
     coinSymbol?: string;
     onHorizonChange?: (h: "1h" | "24h" | "7d" | "30d") => void;
     currentPrice?: number;
+}
+
+/**
+ * Type guard to check if prediction is enhanced
+ */
+function isEnhanced(pred: any): pred is EnhancedPredictionResult {
+    return pred && "regime" in pred && "sentiment" in pred;
 }
 
 const horizons = ["1h", "24h", "7d", "30d"] as const;
@@ -148,15 +156,77 @@ export default function PredictionCard({ prediction, coinName = "Bitcoin", coinS
                             </div>
                         </div>
 
+                        {/* Enhanced Regime & Sentiment (if available) */}
+                        {isEnhanced(prediction) && (
+                            <div className="grid grid-cols-2 gap-3 mb-6">
+                                <div className="p-3 rounded-sm" style={{ background: "#131b2e" }}>
+                                    <div className="text-[10px] uppercase tracking-widest mb-1" style={{ color: "#909097" }}>Market Regime</div>
+                                    <div className="text-sm font-bold" style={{ 
+                                        color: prediction.regime === "BULL" ? "#4edea3" : 
+                                               prediction.regime === "BEAR" ? "#ffb4ab" : 
+                                               prediction.regime === "REVERSAL" ? "#ffc857" : "#e9c349"
+                                    }}>
+                                        {prediction.regime}
+                                    </div>
+                                </div>
+                                <div className="p-3 rounded-sm" style={{ background: "#131b2e" }}>
+                                    <div className="text-[10px] uppercase tracking-widest mb-1" style={{ color: "#909097" }}>Volatility</div>
+                                    <div className="text-sm font-bold" style={{ 
+                                        color: prediction.volatilityRegime === "EXTREME" ? "#ff6b6b" : 
+                                               prediction.volatilityRegime === "HIGH" ? "#ffa94d" : 
+                                               prediction.volatilityRegime === "MEDIUM" ? "#e9c349" : "#4edea3"
+                                    }}>
+                                        {prediction.volatilityRegime}
+                                    </div>
+                                </div>
+                                <div className="p-3 rounded-sm" style={{ background: "#131b2e" }}>
+                                    <div className="text-[10px] uppercase tracking-widest mb-1" style={{ color: "#909097" }}>Sentiment</div>
+                                    <div className="text-sm font-bold" style={{ 
+                                        color: prediction.sentiment > 30 ? "#4edea3" : 
+                                               prediction.sentiment < -30 ? "#ffb4ab" : "#e9c349"
+                                    }}>
+                                        {prediction.sentiment > 0 ? "+" : ""}{prediction.sentiment.toFixed(0)}
+                                    </div>
+                                </div>
+                                <div className="p-3 rounded-sm" style={{ background: "#131b2e" }}>
+                                    <div className="text-[10px] uppercase tracking-widest mb-1" style={{ color: "#909097" }}>On-Chain Signal</div>
+                                    <div className="text-sm font-bold" style={{ 
+                                        color: prediction.signals.onChainSignal > 30 ? "#4edea3" : 
+                                               prediction.signals.onChainSignal < -30 ? "#ffb4ab" : "#e9c349"
+                                    }}>
+                                        {prediction.signals.onChainSignal > 0 ? "+" : ""}{prediction.signals.onChainSignal.toFixed(0)}%
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Warning Flags (if present) */}
+                        {isEnhanced(prediction) && prediction.warningFlags.length > 0 && (
+                            <div
+                                className="p-3 rounded-sm mb-4 flex gap-2 items-start"
+                                style={{ background: "rgba(255, 107, 107, 0.05)", border: "1px solid rgba(255, 107, 107, 0.2)" }}
+                            >
+                                <span className="material-symbols-outlined flex-shrink-0 mt-0.5" style={{ fontSize: 16, color: "#ff6b6b" }}>warning</span>
+                                <div className="flex-1">
+                                    <div className="text-[10px] uppercase tracking-widest font-bold mb-1" style={{ color: "#ff6b6b" }}>Risk Alerts</div>
+                                    <div className="text-xs" style={{ color: "#ff9999" }}>
+                                        {prediction.warningFlags.join(" • ")}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
                         {/* NL summary */}
-                        <div
-                            className="p-3 rounded-sm mb-4"
-                            style={{ background: "rgba(78,222,163,0.03)", borderLeft: `2px solid ${dirColor}` }}
-                        >
-                            <p className="text-xs leading-relaxed italic" style={{ color: "#c6c6cd" }}>
-                                &ldquo;{prediction.summary}&rdquo;
-                            </p>
-                        </div>
+                        {(!isEnhanced(prediction) && prediction.summary) && (
+                            <div
+                                className="p-3 rounded-sm mb-4"
+                                style={{ background: "rgba(78,222,163,0.03)", borderLeft: `2px solid ${dirColor}` }}
+                            >
+                                <p className="text-xs leading-relaxed italic" style={{ color: "#c6c6cd" }}>
+                                    &ldquo;{prediction.summary}&rdquo;
+                                </p>
+                            </div>
+                        )}
 
                         {/* Model breakdown toggle */}
                         <button
@@ -170,9 +240,9 @@ export default function PredictionCard({ prediction, coinName = "Bitcoin", coinS
                             </span>
                         </button>
 
-                        {expanded && (
+                        {expanded && !isEnhanced(prediction) && (
                             <div className="pt-3 space-y-3">
-                                {prediction.models.map((m) => (
+                                {(prediction as PredictionResult).models?.map((m) => (
                                     <div key={m.name}>
                                         <div className="flex justify-between text-[10px] mb-1">
                                             <span className="font-mono" style={{ color: "#c6c6cd" }}>{m.name}</span>
@@ -195,6 +265,30 @@ export default function PredictionCard({ prediction, coinName = "Bitcoin", coinS
                                         </div>
                                     </div>
                                 ))}
+                            </div>
+                        )}
+
+                        {expanded && isEnhanced(prediction) && (
+                            <div className="pt-3 space-y-3">
+                                {/* Signal breakdown for enhanced predictions */}
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="p-2 rounded-sm" style={{ background: "#131b2e" }}>
+                                        <div className="text-[9px] uppercase tracking-tighter mb-1" style={{ color: "#909097" }}>Regime Signal</div>
+                                        <div className="text-sm font-bold" style={{ color: "#adc6ff" }}>{prediction.signals.regimeSignal.toFixed(0)}%</div>
+                                    </div>
+                                    <div className="p-2 rounded-sm" style={{ background: "#131b2e" }}>
+                                        <div className="text-[9px] uppercase tracking-tighter mb-1" style={{ color: "#909097" }}>Sentiment Signal</div>
+                                        <div className="text-sm font-bold" style={{ color: "#adc6ff" }}>{prediction.signals.sentimentSignal.toFixed(0)}</div>
+                                    </div>
+                                    <div className="p-2 rounded-sm" style={{ background: "#131b2e" }}>
+                                        <div className="text-[9px] uppercase tracking-tighter mb-1" style={{ color: "#909097" }}>Volatility Signal</div>
+                                        <div className="text-sm font-bold" style={{ color: "#adc6ff" }}>{prediction.signals.volatilitySignal.toFixed(0)}%</div>
+                                    </div>
+                                    <div className="p-2 rounded-sm" style={{ background: "#131b2e" }}>
+                                        <div className="text-[9px] uppercase tracking-tighter mb-1" style={{ color: "#909097" }}>On-Chain Signal</div>
+                                        <div className="text-sm font-bold" style={{ color: "#adc6ff" }}>{prediction.signals.onChainSignal.toFixed(0)}%</div>
+                                    </div>
+                                </div>
                             </div>
                         )}
                     </>
