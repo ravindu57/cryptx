@@ -139,6 +139,18 @@ export const BINANCE_SYMBOL_TO_NAME: Record<string, { id: string; name: string; 
     APTUSDT: { id: "aptos", name: "Aptos", symbol: "APT" },
 };
 
+// Get historical sparkline data (7 days of 1-hour candles for trending)
+export async function getBinanceSparkline(symbol: string, days = 7): Promise<number[]> {
+    try {
+        const klines = await getBinanceKlines(symbol, "1h", days * 24);
+        // Extract close prices
+        return klines.map((k) => parseFloat(k.close)).filter(Boolean);
+    } catch (err) {
+        console.error(`[Binance] Failed to fetch sparkline for ${symbol}:`, err);
+        return [];
+    }
+}
+
 // Map Binance ticker to our CoinMarket format
 export function mapBinanceTicker(ticker: BinanceTicker, rank: number, marketCap = 0) {
     const symbol = ticker.symbol;
