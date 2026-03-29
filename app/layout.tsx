@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-    title: "CryptoVision AI | Institutional Intelligence",
-    description: "Institutional-grade AI-powered cryptocurrency market intelligence and prediction platform.",
+    title: "CRYPTX | AI-Powered Crypto Intelligence",
+    description: "Real-time cryptocurrency market data with AI-powered predictions, entry point detection, and institutional-grade analysis.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

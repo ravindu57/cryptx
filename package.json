@@ -1,7 +1,7 @@
 {
-  "name": "cryptovision-ai",
+  "name": "cryptx",
   "version": "1.0.0",
-  "description": "Cryptocurrency Market Intelligence & Prediction Platform",
+  "description": "AI-Powered Crypto Market Intelligence & Prediction Platform",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

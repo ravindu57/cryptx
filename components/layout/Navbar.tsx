@@ -46,8 +46,7 @@ export default function Navbar() {
                         className="text-sm font-bold tracking-tight hidden md:block"
                         style={{ color: "#e8f0ff" }}
                     >
-                        Crypto<span style={{ color: "#00e5a0" }}>Vision</span>{" "}
-                        <span style={{ color: "var(--text-muted)", fontWeight: 400 }}>AI</span>
+                        <span style={{ color: "#00e5a0" }}>CRY</span>PT<span style={{ color: "#00e5a0" }}>X</span>
                     </span>
                 </Link>
 

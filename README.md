@@ -1,6 +1,6 @@
-# CryptoVision AI - Cryptocurrency Market Intelligence Platform
+# CRYPTX - AI-Powered Cryptocurrency Market Intelligence Platform
 
-Live cryptocurrency market data with AI-powered predictions and analysis.
+Real-time crypto market data with AI predictions, entry points, and intelligent analysis powered by Claude LLM and Machine Learning.
 
 ## Features
 
