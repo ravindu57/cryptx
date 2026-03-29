@@ -153,7 +153,7 @@ export async function getBinanceSparkline(symbol: string, days = 7): Promise<num
 
 // Map Binance ticker to our CoinMarket format
 export function mapBinanceTicker(ticker: BinanceTicker, rank: number, marketCap = 0) {
-    const symbol = ticker.symbol;
+    const { symbol } = ticker;
     const coinInfo = BINANCE_SYMBOL_TO_NAME[symbol] || {
         id: symbol.replace("USDT", "").toLowerCase(),
         name: symbol.replace("USDT", ""),

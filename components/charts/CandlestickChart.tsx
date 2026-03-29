@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createChart, ColorType, IChartApi, ISeriesApi, CandlestickData } from "lightweight-charts";
 import type { OHLCVPoint } from "@/lib/api/coingecko";
 import type { PredictionResult } from "@/lib/prediction/engine";
+import { validateDataQuality, calculateDataConfidence } from "@/lib/data/chart-data-provider";
 
 interface Props {
     data: OHLCVPoint[];
@@ -10,10 +11,53 @@ interface Props {
     height?: number;
 }
 
+interface ChartValidation {
+    isValid: boolean;
+    issues: string[];
+    confidence: number;
+}
+
 export default function CandlestickChart({ data, prediction, height = 420 }: Props) {
     const containerRef = useRef<HTMLDivElement>(null);
     const chartRef = useRef<IChartApi | null>(null);
     const candleSeriesRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
+    const [validation, setValidation] = useState<ChartValidation | null>(null);
+    const [error, setError] = useState<string | null>(null);
+
+    // Validate data quality
+    useEffect(() => {
+        if (!data || data.length === 0) {
+            setValidation(null);
+            return;
+        }
+
+        try {
+            // Ensure data has proper format
+            const normalizedData = data.map((d: any) => ({
+                time: typeof d.time === "string" ? parseInt(d.time) : d.time,
+                open: parseFloat(d.open),
+                high: parseFloat(d.high),
+                low: parseFloat(d.low),
+                close: parseFloat(d.close),
+                volume: parseFloat(d.volume) || 0,
+            }));
+
+            const quality = validateDataQuality(normalizedData);
+            const confidence = calculateDataConfidence(normalizedData);
+
+            setValidation({
+                isValid: quality.isValid,
+                issues: quality.issues,
+                confidence,
+            });
+
+            if (!quality.isValid && quality.issues.length > 0) {
+                console.warn("[CandlestickChart] Data quality issues:", quality.issues);
+            }
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Data validation failed");
+        }
+    }, [data]);
 
     useEffect(() => {
         if (!containerRef.current || data.length === 0) return;
@@ -141,5 +185,36 @@ export default function CandlestickChart({ data, prediction, height = 420 }: Pro
         );
     }
 
-    return <div ref={containerRef} style={{ width: "100%", height }} />;
+    if (error) {
+        return (
+            <div
+                className="flex items-center justify-center rounded-lg border border-red-500/20"
+                style={{ height, background: "#131b2e" }}
+            >
+                <div className="text-center">
+                    <div className="text-red-400 mb-2">⚠️ Chart Error</div>
+                    <div className="text-red-300 text-sm">{error}</div>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <div>
+            <div ref={containerRef} style={{ width: "100%", height }} />
+            
+            {/* Data Quality Indicator */}
+            {validation && (
+                <div className="mt-2 text-xs text-gray-400 flex items-center gap-2">
+                    <span className={`w-2 h-2 rounded-full ${validation.confidence > 0.8 ? "bg-green-500" : "bg-yellow-500"}`} />
+                    Data Quality: <span className="font-mono">{(validation.confidence * 100).toFixed(0)}%</span>
+                    {validation.issues.length > 0 && (
+                        <div className="ml-2 text-gray-500" title={validation.issues.join("; ")}>
+                            ({validation.issues.length} issues)
+                        </div>
+                    )}
+                </div>
+            )}
+        </div>
+    );
 }

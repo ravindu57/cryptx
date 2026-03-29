@@ -32,19 +32,21 @@ export async function GET(
         const { interval, limit } = daysToInterval(days);
         const klines = await getBinanceKlines(binanceSymbol, interval, limit);
 
-        // Convert to array format expected by frontend [timestamp, open, high, low, close]
-        const ohlc = klines.map((k) => [
-            k.closeTime,
-            parseFloat(k.open),
-            parseFloat(k.high),
-            parseFloat(k.low),
-            parseFloat(k.close),
-        ]);
+        // Convert to OHLCVPoint format with proper timestamp
+        const ohlc = klines.map((k) => ({
+            time: Math.floor(k.closeTime / 1000), // Convert to seconds
+            open: parseFloat(k.open),
+            high: parseFloat(k.high),
+            low: parseFloat(k.low),
+            close: parseFloat(k.close),
+            volume: parseFloat(k.volume),
+        }));
 
         return NextResponse.json({
-            ohlc,
+            data: ohlc,
             symbol: binanceSymbol,
             coin: id,
+            count: ohlc.length,
         });
     } catch (err) {
         console.error("[/api/ohlc]", err);
